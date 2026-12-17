@@ -378,8 +378,14 @@ radio_instance_indication(
         /* All these should be one-way */
         GASSERT(flags & GBINDER_TX_FLAG_ONEWAY);
         gbinder_remote_request_init_reader(req, &reader);
-        if (gbinder_reader_read_uint32(&reader, &type) &&
-            (type == RADIO_IND_UNSOLICITED || type == RADIO_IND_ACK_EXP)) {
+        /*
+         * Any indication type is accepted, and only RADIO_IND_ACK_EXP
+         * is acknowledged, as Android's own RadioIndication does. Some
+         * vendors' radio HALs (Google's Pixel 9) send other values (4)
+         * for radioStateChanged, currentSignalStrength and others;
+         * dropping them left the radio state unknown.
+         */
+        if (gbinder_reader_read_uint32(&reader, &type)) {
             const GQuark quark = radio_instance_ind_quark(self, code);
             const guint* signals = radio_instance_signals +
                 SIGNAL_OBSERVE_INDICATION_0;
